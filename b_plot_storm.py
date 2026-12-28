@@ -4,7 +4,6 @@ import json
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
-import cartopy.crs as ccrs
 from utils.cpr_utils import plot_reflectivity, plot_doppler, plot_doppler_sw
 from utils.atl_utils import plot_atlid, plot_atlid_ebd
 from utils.msi_utils import plot_msi, plot_summary_horizontal
@@ -44,9 +43,6 @@ def plot_storm_subplots(row, file_lists, save_dir=None, time_threshold=150, dist
     ax_atl     = fig.add_subplot(gs[2, 1])
     #ax_actc    = fig.add_subplot(gs[7, 0])
     #ax_aebd     = fig.add_subplot(gs[4, 0])
-
-    # Right column axis, spanning rows 1 & 2 (i.e., index 1 and 2)
-    #ax_summary = fig.add_subplot(gs[2:4, 1], projection=ccrs.Mercator())
 
     # Plot each subplot
     plot0 = plot_summary_horizontal(row, ax_sum, file_lists['msi'], file_lists['li'], time_s=150)
