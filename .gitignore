@@ -210,5 +210,11 @@ __marimo__/
 output/
 output_*/
 
-# File containing EarthCARE credentials
+# Credentials (old file name, kept ignored just in case); .env is ignored above
 credentials.txt
+
+# Local sorted copies of the storm-data parquet files (prepare_local_storm_data.py)
+OSCAssets/
+
+# Local sorted copies of the lightning parquet files (a_load_catalogue.prepare_lightning_cache)
+cache/

@@ -1,36 +1,29 @@
+import os
 from pathlib import Path
+
 import requests
+from dotenv import load_dotenv
 
-# --- Path to credentials.txt in the same directory as this script ---
-CREDENTIALS_FILE = Path(__file__).parent / "credentials.txt"
-
-def load_credentials(file_path=CREDENTIALS_FILE):
-    """Read key-value pairs from a credentials file into a dictionary."""
-    creds = {}
-    if not file_path.exists():
-        raise FileNotFoundError(f"Credentials file not found: {file_path}")
-    with open(file_path, "r") as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            if "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            creds[key.strip()] = value.strip()
-    return creds
+# --- .env in the same directory as this script ---
+# Loaded into the environment on import (also in every worker process).
+# Variables already set in the environment win over the file.
+ENV_FILE = Path(__file__).parent / ".env"
+load_dotenv(ENV_FILE)
 
 
 def get_earthcare_token():
     """Use OFFLINE_TOKEN to fetch a short-lived access token."""
-    creds = load_credentials()
+    return get_earthcare_token_with_expiry()[0]
 
-    OFFLINE_TOKEN = creds.get("OFFLINE_TOKEN")
-    CLIENT_ID = creds.get("CLIENT_ID")
-    CLIENT_SECRET = creds.get("CLIENT_SECRET")
+
+def get_earthcare_token_with_expiry():
+    """Like get_earthcare_token, but returns (access_token, lifetime_in_seconds)."""
+    OFFLINE_TOKEN = os.getenv("OFFLINE_TOKEN")
+    CLIENT_ID = os.getenv("CLIENT_ID")
+    CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 
     if not all([OFFLINE_TOKEN, CLIENT_ID, CLIENT_SECRET]):
-        raise ValueError("Missing OFFLINE_TOKEN, CLIENT_ID, or CLIENT_SECRET in credentials file")
+        raise ValueError(f"Missing OFFLINE_TOKEN, CLIENT_ID, or CLIENT_SECRET (set them in {ENV_FILE})")
 
     url = "https://iam.maap.eo.esa.int/realms/esa-maap/protocol/openid-connect/token"
     data = {
@@ -50,4 +43,4 @@ def get_earthcare_token():
     if not access_token:
         raise RuntimeError("Failed to retrieve access token from IAM response")
 
-    return access_token
+    return access_token, int(response_json.get("expires_in", 300))

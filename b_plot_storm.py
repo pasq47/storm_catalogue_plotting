@@ -1,5 +1,6 @@
 import os
 import gc
+import json
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
@@ -54,9 +55,11 @@ def plot_storm_subplots(row, file_lists, save_dir=None, time_threshold=150, dist
     plot_lats, plot_counts, plot_counts_cluster, desired_min, desired_max = get_lightning_counts(
         row, file_lists['track'])
 
+    plot2_info = {}
     plot2 = plot_lightning_info(row, ax_light, plot_lats, plot_counts, plot_counts_cluster, 
                                    desired_min, desired_max,
-                                   time_s=time_threshold, distance_km=distance_threshold)
+                                   time_s=time_threshold, distance_km=distance_threshold,
+                                   info_out=plot2_info)
     plot3 = plot_reflectivity(row, ax_refl, file_lists['fmr'])
     plot4 = plot_doppler(row, ax_dopp, file_lists['cd'])
     #plot5 = plot_doppler_sw(row, ax_dopp_sw, file_lists['cd'])
@@ -87,6 +90,10 @@ def plot_storm_subplots(row, file_lists, save_dir=None, time_threshold=150, dist
         filename = f"{row['unique_id']}.png"
         fig.savefig(os.path.join(save_dir, filename), dpi=150)
         plt.close(fig)
+        # labels and coordinates of the lightning-counts panel (plot2)
+        json_name = f"{row['unique_id']}_lightning_counts.json"
+        with open(os.path.join(save_dir, json_name), "w", encoding="utf-8") as f:
+            json.dump(plot2_info, f, indent=2, ensure_ascii=False)
     else:
         plt.show()
     gc.collect()

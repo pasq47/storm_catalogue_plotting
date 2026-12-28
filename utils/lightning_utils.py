@@ -59,10 +59,13 @@ def get_lightning_counts(row, track_gdf):
 
 def plot_lightning_info(row, ax, plot_lats, plot_counts, plot_counts_cluster,
                         desired_min=None, desired_max=None,
-                        time_s=150, distance_km=2.5):
+                        time_s=150, distance_km=2.5, info_out=None):
     """
     Plot lightning counts along-track. Shows empty space to the requested bounds by xlim().
     Assumes plot_lats is ascending (if using get_lightning_counts above).
+
+    info_out: optional dict, filled with the panel's labels and coordinates
+              (see lightning_info_dict) so they can be saved as JSON.
     """
     if plot_lats is None or len(plot_lats) == 0:
         return False
@@ -136,4 +139,49 @@ def plot_lightning_info(row, ax, plot_lats, plot_counts, plot_counts_cluster,
             va='top', ha='left', fontsize=8,
             bbox=dict(facecolor='white', alpha=0.7, edgecolor='none'))
 
+    if info_out is not None:
+        info_out.update(lightning_info_dict(
+            row, plot_lats, plot_counts, plot_counts_cluster,
+            desired_min, desired_max, ymax, time_s, distance_km, info_text,
+        ))
+
     return True
+
+
+def lightning_info_dict(row, plot_lats, plot_counts, plot_counts_cluster,
+                        desired_min, desired_max, ymax, time_s, distance_km, info_text):
+    """Labels and coordinates of the lightning-counts panel, as plain JSON-friendly values."""
+    peak_lat = float(row['peak_lat'])
+    peak_lon = float(row['peak_lon'])
+    return {
+        "unique_id": str(row['unique_id']),
+        "panel": "lightning_counts",
+        "title": f"Number of lightning groups around nadir track "
+                 f"(±{(time_s/60)} min, ±{distance_km:.1f} km)",
+        "info_text": info_text,
+        "labels": {
+            "earthcare_id": str(row['earthcare_id']),
+            "lightning_source": str(row['source']),
+            "surface_type": str(row['surface_type']),
+            "time": row['peak_datetime'].strftime('%Y-%m-%d %H:%M'),
+            "nadir_distance_from_storm_center_km": round(float(row['cluster_dist_km']), 1),
+            "nadir_lightning_counts": int(row['nadir_lightning']),
+            "peak_lightning_counts": int(row['peak_lightning']),
+            "peak_lon": round(peak_lon, 2),
+            "peak_lat": round(peak_lat, 2),
+        },
+        "parameters": {"time_window_s": time_s, "distance_km": distance_km},
+        "x_axis": {"name": "latitude", "unit": "degrees_north",
+                   "min": float(desired_min), "max": float(desired_max)},
+        "y_axis": {"name": "lightning_group_count", "unit": "count",
+                   "min": 1, "max": float(ymax)},
+        "peak_line": {"latitude": peak_lat, "color": "black", "linestyle": "--"},
+        "series": [
+            {"name": "all_clusters", "color": "black",
+             "latitude": [float(v) for v in plot_lats],
+             "count": [int(v) for v in plot_counts]},
+            {"name": "storm_cluster", "color": "red",
+             "latitude": [float(v) for v in plot_lats],
+             "count": [int(v) for v in plot_counts_cluster]},
+        ],
+    }
