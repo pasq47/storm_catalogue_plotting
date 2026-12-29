@@ -96,7 +96,7 @@ def plot_msi(row, ax, msi):
         ax.text(0.011, 0.96, info_text, transform=ax.transAxes, va='top', ha='left', fontsize=8,
                 bbox=dict(facecolor='white', alpha=0.7, edgecolor='none'))
         #print(f"[ERROR] No data in ±1.5° latitude range for orbit {orbit}")
-        return False
+        return None
 
     # --- minimal change block: ensure lat is ascending within the window ---
     rows_sel = np.where(lat_range_mask)[0]
